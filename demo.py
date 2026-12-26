@@ -35,21 +35,26 @@ def load_model():
     multitask_path = os.path.join(MODELS_DIR, "multitask_finbert")
 
     if os.path.exists(os.path.join(multitask_path, "model.pt")):
-        print("[DEMO] Loading multi-task model …")
+        print("[DEMO] Loading multi-task model from local disk …")
         tokenizer = AutoTokenizer.from_pretrained(multitask_path)
-        model = MultiTaskFinBERT()
-        model.load_state_dict(torch.load(
-            os.path.join(multitask_path, "model.pt"),
-            map_location=DEVICE, weights_only=True,
-        ))
-        model.to(DEVICE)
-        model.eval()
-        return model, tokenizer, "Multi-task FinBERT"
+        state_dict_path = os.path.join(multitask_path, "model.pt")
+        source = "Multi-task FinBERT (local)"
     else:
-        raise FileNotFoundError(
-            "No trained model found. Please run training first:\n"
-            "  python run_experiments.py --step 5"
-        )
+        # Fallback: download the trained model from the HuggingFace Hub.
+        print("[DEMO] Local model not found — downloading from HuggingFace Hub …")
+        from huggingface_hub import hf_hub_download
+        hf_repo = "Louisnguyen/multitask-finbert-financial"
+        tokenizer = AutoTokenizer.from_pretrained(hf_repo)
+        state_dict_path = hf_hub_download(repo_id=hf_repo, filename="model.pt")
+        source = "Multi-task FinBERT (HuggingFace Hub)"
+
+    model = MultiTaskFinBERT()
+    model.load_state_dict(torch.load(
+        state_dict_path, map_location=DEVICE, weights_only=True,
+    ))
+    model.to(DEVICE)
+    model.eval()
+    return model, tokenizer, source
 
 
 # ──────────────────────────────────────────────────────────────────────────────
